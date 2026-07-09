@@ -1,0 +1,19 @@
+venv/
+__pycache__/
+*.pyc
+
+# Biometric and personal data. Voice embeddings, fingerprint bindings and
+# matric numbers identify real people - none of it belongs in this repo.
+Data/
+audio_gallery/
+identities.json
+attendance.csv
+attendance.xlsx
+*.npz
+
+# ECAPA-TDNN downloads itself from HuggingFace on first run.
+models/
+
+# Editor / restore noise
+.history/
+_restore_backup_*/

@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Bimodal Attendance — Group 2</title>
+<style>
+  :root{ --bg:#0f1115; --card:#181b22; --line:#272b34; --ink:#e7eaf0; --mut:#9aa3b2;
+         --accent:#4f8cff; --ok:#39d98a; --warn:#ffb454; --bad:#ff5d6c; }
+  *{box-sizing:border-box}
+  body{margin:0;font:15px/1.45 system-ui,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  header{display:flex;align-items:center;gap:16px;padding:14px 20px;border-bottom:1px solid var(--line);background:#13161c;position:sticky;top:0;z-index:5}
+  header h1{font-size:17px;margin:0;font-weight:650}
+  .pills{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+  .pill{font-size:12px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);color:var(--mut);background:#11141a}
+  .pill.on{color:#06210f;background:var(--ok);border-color:var(--ok);font-weight:600}
+  .pill.off{color:#2a0d10;background:var(--bad);border-color:var(--bad);font-weight:600}
+  .lklabel{font-size:12px;color:var(--mut);align-self:center}
+  .lk{font-size:12px;padding:4px 11px;border-radius:999px;background:#1d212a;color:var(--mut);font-weight:600}
+  .lk.active{background:var(--accent);color:#fff}
+  .wrap{max-width:1080px;margin:0 auto;padding:18px 20px;display:grid;grid-template-columns:340px 1fr;gap:18px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+  .card h2{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--mut);margin:0 0 12px}
+  label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
+  input,select{width:100%;padding:9px 11px;border-radius:9px;border:1px solid var(--line);background:#0e1117;color:var(--ink);font-size:14px}
+  button{cursor:pointer;border:none;border-radius:9px;padding:10px 14px;font-size:14px;font-weight:600;color:#fff;background:var(--accent)}
+  button.sec{background:#262b35;color:var(--ink)}
+  button.bad{background:var(--bad)} button.ok{background:var(--ok);color:#06210f}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .tabs{display:flex;gap:6px;margin-bottom:14px}
+  .tabs button{flex:1;background:#1d212a;color:var(--mut)}
+  .tabs button.active{background:var(--accent);color:#fff}
+  /* device mirror */
+  .mirror{background:#04110a;border:2px solid #14361f;border-radius:12px;padding:16px;min-height:150px;
+          display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;font-family:Consolas,monospace;color:#5fffae;position:relative}
+  .mirror .l1{font-size:26px;font-weight:700;letter-spacing:.02em}
+  .mirror .l2{font-size:15px;margin-top:8px;color:#7effc4}
+  .mirror .l3{font-size:13px;margin-top:4px;color:#46c98a}
+  .mirror .big{font-size:96px;font-weight:800;line-height:1}
+  .beepdot{position:absolute;top:10px;right:12px;width:12px;height:12px;border-radius:50%;background:#14361f;transition:background .1s}
+  .beepdot.flash{background:var(--warn);box-shadow:0 0 14px var(--warn)}
+  .muted{color:var(--mut);font-size:13px}
+  .stepline{margin-top:10px;font-size:14px;color:var(--ink);min-height:20px}
+  table{width:100%;border-collapse:collapse;margin-top:6px;font-size:13.5px}
+  th,td{text-align:left;padding:8px 9px;border-bottom:1px solid var(--line)}
+  th{color:var(--mut);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+  tr.rej{background:rgba(255,93,108,.07)}
+  .badge{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700}
+  .b-pass{background:rgba(57,217,138,.18);color:var(--ok)}
+  .b-fail{background:rgba(255,93,108,.18);color:var(--bad)}
+  .b-na{background:#23272f;color:var(--mut)}
+  .b-present{background:rgba(57,217,138,.18);color:var(--ok)}
+  .b-rej{background:rgba(255,93,108,.18);color:var(--bad)}
+  #log{height:120px;overflow:auto;background:#0b0d11;border:1px solid var(--line);border-radius:9px;padding:8px;font-family:Consolas,monospace;font-size:12px;color:#8aa0b6;white-space:pre-wrap}
+  .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#222834;border:1px solid var(--line);padding:11px 18px;border-radius:10px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20}
+  .toast.show{opacity:1}
+  @media(max-width:880px){.wrap{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <h1>🔐 Bimodal Attendance · Group 2</h1>
+  <div class="pills">
+    <span class="lklabel">Link:</span>
+    <button id="lk-auto" class="lk active" onclick="setLink('auto')">Auto</button>
+    <button id="lk-usb"  class="lk" onclick="setLink('usb')">USB</button>
+    <button id="lk-wifi" class="lk" onclick="setLink('wifi')">WiFi</button>
+    <span id="p-serial" class="pill off">device: …</span>
+    <span id="p-model" class="pill">voice model: …</span>
+    <span id="p-enrolled" class="pill">enrolled: 0</span>
+  </div>
+</header>
+
+<div class="wrap">
+  <!-- LEFT: mirror + controls -->
+  <div>
+    <div class="card">
+      <h2>Device screen (live)</h2>
+      <div class="mirror" id="mirror">
+        <div class="beepdot" id="beepdot"></div>
+        <div id="m-big" class="big" style="display:none">3</div>
+        <div id="m-lines">
+          <div class="l1" id="m1">Ready</div>
+          <div class="l2" id="m2">Group 2 terminal</div>
+          <div class="l3" id="m3">online</div>
+        </div>
+      </div>
+      <div class="stepline" id="stepline"></div>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <h2>Activity log</h2>
+      <div id="log"></div>
+    </div>
+  </div>
+
+  <!-- RIGHT: tabs -->
+  <div class="card">
+    <div class="tabs">
+      <button id="tab-enroll" class="active" onclick="setTab('enroll')">Enroll student</button>
+      <button id="tab-att" onclick="setTab('att')">Take attendance</button>
+    </div>
+
+    <!-- ENROLL -->
+    <div id="view-enroll">
+      <label>Full name</label>
+      <input id="e-name" placeholder="e.g. Frank Ikezue"/>
+      <label>Matriculation number</label>
+      <input id="e-matric" placeholder="e.g. CPE/2020/001"/>
+      <label>Voice samples to record</label>
+      <input id="e-voice" type="number" min="1" max="10" value="3"/>
+      <div class="row">
+        <button id="e-start" onclick="startEnroll()">▶ Start enrollment</button>
+        <button class="sec" onclick="endSession()">Cancel</button>
+      </div>
+      <div id="e-prog" class="muted" style="margin-top:12px"></div>
+      <h2 style="margin-top:18px">Enrolled students</h2>
+      <table><thead><tr><th>Slot</th><th>Name</th><th>Matric</th><th></th></tr></thead>
+        <tbody id="e-list"><tr><td colspan="4" class="muted">none enrolled</td></tr></tbody></table>
+    </div>
+
+    <!-- ATTENDANCE -->
+    <div id="view-att" style="display:none">
+      <div class="row" style="align-items:center">
+        <label style="margin:0">Mode</label>
+        <select id="a-mode" style="width:auto">
+          <option value="manual">Manual (click Next per student)</option>
+          <option value="live">Live (auto-advance, ends after 10 misses)</option>
+        </select>
+      </div>
+      <div class="row">
+        <button id="a-start" onclick="startAtt()">▶ Start</button>
+        <button id="a-next" class="sec" onclick="nextStudent()" disabled>Next ▶</button>
+        <button id="a-end" class="bad" onclick="endSession()" disabled>■ End</button>
+        <button id="a-export" class="ok" onclick="location='/api/export'">⬇ Export Excel</button>
+      </div>
+      <div id="a-status" class="muted" style="margin-top:10px"></div>
+      <table style="margin-top:8px"><thead><tr>
+        <th>#</th><th>Name</th><th>Matric</th><th>Fingerprint</th><th>Speaker</th><th>Finger %</th><th>Voice %</th><th>Time</th><th>Status</th>
+      </tr></thead><tbody id="a-rows"><tr><td colspan="9" class="muted">no records yet</td></tr></tbody></table>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+let running = false;
+
+function setTab(t){
+  $('tab-enroll').classList.toggle('active', t==='enroll');
+  $('tab-att').classList.toggle('active', t==='att');
+  $('view-enroll').style.display = t==='enroll' ? 'block':'none';
+  $('view-att').style.display    = t==='att' ? 'block':'none';
+}
+function toast(m){ const e=$('toast'); e.textContent=m; e.classList.add('show'); setTimeout(()=>e.classList.remove('show'),2600); }
+function logln(m){ const l=$('log'); l.textContent += m+"\n"; l.scrollTop=l.scrollHeight; }
+
+function setMirror(p){
+  if(p.big){ $('m-big').style.display='block'; $('m-lines').style.display='none'; $('m-big').textContent=p.big; }
+  else { $('m-big').style.display='none'; $('m-lines').style.display='block';
+         $('m1').textContent=p.line1||''; $('m2').textContent=p.line2||''; $('m3').textContent=p.line3||''; }
+}
+let actx=null;
+function audioCtx(){ try{ if(!actx) actx=new (window.AudioContext||window.webkitAudioContext)();
+  if(actx.state==='suspended') actx.resume(); }catch(e){} return actx; }
+function blip(freq,dur,at){ const a=audioCtx(); if(!a)return; const o=a.createOscillator(),g=a.createGain();
+  o.type='sine'; o.frequency.value=freq; o.connect(g); g.connect(a.destination);
+  const t=a.currentTime+at; g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(0.3,t+0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+dur); o.start(t); o.stop(t+dur+0.03); }
+const TONES={ online:[[660,.1,0],[880,.1,.12],[1175,.18,.26]], prompt:[[720,.09,0]],
+  record:[[950,.05,0],[950,.05,.09]], ok:[[660,.09,0],[990,.11,.1]],
+  done:[[660,.09,0],[880,.09,.1],[1175,.17,.2]], error:[[220,.5,0]] };
+function flashBeep(name){
+  const d=$('beepdot');
+  const c = name==='error'?'#ff5d6c':(name==='done'?'#39d98a':(name==='record'?'#7effc4':'#ffb454'));
+  d.style.background=c; d.style.boxShadow='0 0 14px '+c;
+  setTimeout(()=>{ d.style.background=''; d.style.boxShadow=''; },220);
+  (TONES[name]||[[800,.08,0]]).forEach(t=>blip(t[0],t[1],t[2]));
+}
+
+function setStatus(s){
+  const ser=$('p-serial'); ser.textContent='device: '+(s.serial?('online '+(s.port||'')):'offline');
+  ser.className='pill '+(s.serial?'on':'off');
+  const m=$('p-model'); m.textContent='voice model: '+(s.model?'ready':'loading…'); m.className='pill '+(s.model?'on':'');
+  $('p-enrolled').textContent='enrolled: '+s.enrolled;
+  if(s.mode) setLinkMode(s.mode);
+}
+function setLinkMode(mode){ ['auto','usb','wifi'].forEach(m=>$('lk-'+m).classList.toggle('active', m===mode)); }
+async function setLink(mode){
+  setLinkMode(mode);
+  const r=await post('/api/link',{mode});
+  if(!r.ok) toast(r.error||'could not switch link');
+  else toast('Link: '+mode.toUpperCase()+' (connecting…)');
+}
+
+function badge(v){ if(v==='PASS')return '<span class="badge b-pass">PASS</span>';
+  if(v==='FAIL')return '<span class="badge b-fail">FAIL</span>'; return '<span class="badge b-na">—</span>'; }
+function statusBadge(v){ return v==='Present'
+  ? '<span class="badge b-present">Present</span>' : '<span class="badge b-rej">'+v+'</span>'; }
+
+function addAttRow(r){
+  const tb=$('a-rows'); if(tb.querySelector('.muted')) tb.innerHTML='';
+  const tr=document.createElement('tr'); if(r.status!=='Present') tr.className='rej';
+  tr.innerHTML=`<td>${r.n}</td><td>${r.name}</td><td>${r.matric}</td>
+    <td>${badge(r.fingerprint)}</td><td>${badge(r.speaker)}</td>
+    <td>${r.finger_pct}%</td><td>${r.voice_pct}%</td><td>${r.time}</td><td>${statusBadge(r.status)}</td>`;
+  tb.appendChild(tr);
+}
+function renderStudents(list){
+  const tb=$('e-list'); tb.innerHTML = list.length ? '' : '<tr><td colspan="4" class="muted">none enrolled</td></tr>';
+  list.forEach(s=>{ const tr=document.createElement('tr');
+    const nm = s.name.replace(/'/g,"\\'");
+    tr.innerHTML=`<td>${s.slot}</td><td>${s.name}</td><td>${s.matric}</td>
+      <td><button class="bad" style="padding:5px 11px;font-size:12px" onclick="deleteStudent(${s.slot},'${nm}')">Delete</button></td>`;
+    tb.appendChild(tr); });
+}
+async function deleteStudent(slot,name){
+  if(!confirm('Delete '+name+' (slot '+slot+')?\nThis removes their fingerprint and voice profile.')) return;
+  const res=await post('/api/student/delete',{slot});
+  if(!res.ok) toast(res.error||'delete failed');
+  else { toast('Deleted '+name); if(res.students) renderStudents(res.students); }
+}
+function attControls(on){ running=on; $('a-start').disabled=on; $('a-next').disabled=!on;
+  $('a-end').disabled=!on; $('e-start').disabled=on; }
+
+// ---- SSE ----
+const es = new EventSource('/events');
+es.onmessage = e => {
+  const m = JSON.parse(e.data);
+  switch(m.type){
+    case 'status': setStatus(m); break;
+    case 'prompt': setMirror(m); break;
+    case 'beep': flashBeep(m.name); break;
+    case 'esp': logln('esp< '+m.line); break;
+    case 'tx': logln('pc > '+m.cmd); break;
+    case 'log': logln('· '+m.msg); break;
+    case 'phase':
+      if(m.mode==='attendance'){ setTab('att'); attControls(true); }
+      else if(m.mode==='enroll'){ setTab('enroll'); $('e-start').disabled=true; }
+      else if(m.mode==='idle'){ attControls(false); $('e-start').disabled=false; }
+      break;
+    case 'enroll_step': $('e-prog').textContent=m.step; break;
+    case 'enroll_progress': $('e-prog').textContent=`Voice ${m.voice_done}/${m.voice_total} captured`; break;
+    case 'enroll_done': toast(`Enrolled ${m.name} (slot ${m.slot}, ${m.clips} clips)`);
+      $('e-prog').textContent='Done ✓'; $('e-start').disabled=false;
+      $('e-name').value=''; $('e-matric').value=''; break;
+    case 'students': renderStudents(m.list); break;
+    case 'enroll_error': toast('Enroll failed: '+m.error); $('e-prog').textContent='Failed: '+m.error; $('e-start').disabled=false; break;
+    case 'att_reset': $('a-rows').innerHTML='<tr><td colspan="9" class="muted">no records yet</td></tr>'; break;
+    case 'att_row': addAttRow(m.row); break;
+    case 'att_status': $('a-status').textContent=m.msg; break;
+    case 'att_reject': toast(m.msg); $('a-status').textContent=m.msg; break;
+    case 'att_end': toast(m.reason); $('a-status').textContent=m.reason; attControls(false); break;
+  }
+};
+es.onerror = ()=> logln('· (sse reconnecting…)');
+
+// ---- actions ----
+async function post(url, body){
+  audioCtx();   // unlock WebAudio on the first user click
+  const r = await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body||{})});
+  return r.json().catch(()=>({ok:true}));
+}
+async function startEnroll(){
+  const name=$('e-name').value.trim();
+  if(!name){ toast('Enter a name first'); return; }
+  $('e-start').disabled=true; $('e-prog').textContent='Starting…';
+  const res=await post('/api/enroll/start',{name, matric:$('e-matric').value, voice_count:+$('e-voice').value});
+  if(!res.ok){ toast(res.error||'could not start'); $('e-start').disabled=false; }
+}
+async function startAtt(){
+  const res=await post('/api/attendance/start',{mode:$('a-mode').value});
+  if(!res.ok) toast(res.error||'could not start'); else attControls(true);
+}
+function nextStudent(){ post('/api/next'); }
+function endSession(){ post('/api/end'); attControls(false); $('e-start').disabled=false; }
+
+fetch('/api/status').then(r=>r.json()).then(setStatus);
+fetch('/api/students').then(r=>r.json()).then(d=>renderStudents(d.students||[]));
+</script>
+</body>
+</html>
