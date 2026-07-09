@@ -1,0 +1,10 @@
+# Installed by install.bat AFTER torch, so pip does not resolve a CUDA build.
+#   torch==2.11.0  torchaudio==2.11.0   <- from https://download.pytorch.org/whl/cpu
+
+Flask==3.1.3
+pyserial==3.5
+numpy==2.4.4
+speechbrain==1.1.0
+soundfile==0.13.1
+pandas==3.0.3
+openpyxl==3.1.5
