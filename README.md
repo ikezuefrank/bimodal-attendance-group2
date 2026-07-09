@@ -10,6 +10,14 @@ score is advisory: it is shown as PASS/FAIL per row but does not remove you from
 register. That split is deliberate, and it defeats buddy-punching, since a lifted
 fingerprint is useless without the matching voice.
 
+## Get it
+
+Scan to open this repository, or grab the ZIP directly:
+
+| Repository | Download ZIP |
+|:---:|:---:|
+| <img src="qr/qr_repo.png" width="180" alt="QR to the repository"> | <img src="qr/qr_download_zip.png" width="180" alt="QR to the source ZIP"> |
+
 ## Install
 
 You need **Python 3.12** (exactly — not 3.11, not 3.13) with *Add python.exe to PATH*
